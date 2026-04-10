@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Für Saya</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700&display=swap" rel="stylesheet">
+    
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        /* Grunddesign der Seite */
+        body {
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 99%, #fecfef 100%);
+            font-family: 'Nunito', sans-serif;
+            text-align: center;
+            transition: background 1.5s ease;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Die weiße Box in der Mitte */
+        #container {
+            background: white;
+            padding: 50px 40px;
+            border-radius: 30px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            animation: float 3s ease-in-out infinite;
+            max-width: 500px;
+            z-index: 2;
+        }
+
+        /* Der Text */
+        h1 {
+            color: #ff4b82;
+            font-size: 2.2rem;
+            margin-bottom: 40px;
+            animation: pulse 2s infinite;
+        }
+
+        /* Buttons Styling */
+        .buttons {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+        }
+
+        button {
+            font-size: 1.5rem;
+            padding: 15px 35px;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-family: 'Nunito', sans-serif;
+            transition: all 0.3s ease;
+        }
+
+        #btn-ja {
+            background-color: #ff4b82;
+            color: white;
+            box-shadow: 0 5px 15px rgba(255, 75, 130, 0.4);
+        }
+
+        #btn-ja:hover {
+            transform: scale(1.15) rotate(-3deg);
+            box-shadow: 0 8px 25px rgba(255, 75, 130, 0.6);
+        }
+
+        #btn-nein {
+            background-color: #f1f2f6;
+            color: #57606f;
+        }
+
+        #btn-nein:hover {
+            transform: scale(0.9);
+            background-color: #dfe4ea;
+        }
+
+        /* Sayonara Glow Text */
+        #sayonara-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #ffffff;
+            font-size: 5rem;
+            font-family: 'Nunito', sans-serif;
+            letter-spacing: 5px;
+            /* High-contrast weißer Glow */
+            text-shadow: 0 0 10px #ffffff, 0 0 20px #ffffff, 0 0 40px #ffffff, 0 0 80px #ffffff;
+            animation: neonBlink 2s infinite alternate;
+            z-index: 10;
+        }
+
+        /* Random Images für den Nein-Screen */
+        .flash-image {
+            position: absolute;
+            max-width: 250px; /* Maximale Größe der Bilder */
+            max-height: 250px;
+            z-index: 5; /* Hinter dem Sayonara Text, aber vor dem Hintergrund */
+            pointer-events: none; /* Damit sie nichts blockieren */
+            opacity: 0;
+            animation: flashAnim 0.6s ease-in-out forwards;
+            filter: grayscale(20%) contrast(120%); /* Passt gut zum Dark/Glow Vibe */
+        }
+
+        /* CSS Animationen */
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-15px); }
+            100% { transform: translateY(0px); }
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.03); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes neonBlink {
+            0%, 100% { 
+                opacity: 1; 
+                text-shadow: 0 0 10px #ffffff, 0 0 20px #ffffff, 0 0 40px #ffffff, 0 0 80px #ffffff; 
+            }
+            50% { 
+                opacity: 0.6; 
+                text-shadow: 0 0 5px #ffffff, 0 0 10px #ffffff, 0 0 20px #ffffff; 
+            }
+        }
+
+        @keyframes flashAnim {
+            0% { opacity: 0; transform: scale(0.9); }
+            20% { opacity: 0.8; transform: scale(1.05); }
+            80% { opacity: 0.8; transform: scale(1); }
+            100% { opacity: 0; transform: scale(1.1); }
+        }
+
+        /* Klassen für den "Nein"-Fall */
+        .dark-mode {
+            background: #09090b !important;
+        }
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="container">
+        <h1 id="question-text">Saya, möchtest du meine Valentinechaya werden?</h1>
+        <div class="buttons" id="button-group">
+            <button id="btn-ja">Jaaa!</button>
+            <button id="btn-nein">Nein</button>
+        </div>
+    </div>
+
+    <div id="sayonara-text" class="hidden">Sayonara.</div>
+
+    <script>
+        const btnJa = document.getElementById('btn-ja');
+        const btnNein = document.getElementById('btn-nein');
+        const container = document.getElementById('container');
+        const sayonaraText = document.getElementById('sayonara-text');
+        const body = document.body;
+
+        const audioLilPeep = new Audio('lilpeep.mp3');
+        const audioKaka = new Audio('kaka.mp3');
+
+        // Funktion für die random Bilder
+        let imageSpawner;
+        function spawnRandomImage() {
+            const img = document.createElement('img');
+            // Wählt eine zufällige Zahl zwischen 1 und 7
+            const randomNum = Math.floor(Math.random() * 7) + 1;
+            img.src = `${randomNum}.png`;
+            img.classList.add('flash-image');
+
+            // Zufällige Position (10% bis 90% des Bildschirms, damit sie nicht abgeschnitten werden)
+            const randomTop = Math.floor(Math.random() * 80) + 10;
+            const randomLeft = Math.floor(Math.random() * 80) + 10;
+            
+            // Zufällige Rotation zwischen -20 und 20 Grad
+            const randomRotation = Math.floor(Math.random() * 40) - 20;
+
+            img.style.top = `${randomTop}%`;
+            img.style.left = `${randomLeft}%`;
+            img.style.transform = `rotate(${randomRotation}deg)`;
+
+            body.appendChild(img);
+
+            // Bild nach 600ms (Dauer der Animation) aus dem HTML entfernen
+            setTimeout(() => {
+                img.remove();
+            }, 600);
+
+            // Nächstes Bild spawnen in zufälligen Abständen (zwischen 300ms und 1200ms)
+            const nextSpawnTime = Math.floor(Math.random() * 900) + 300;
+            imageSpawner = setTimeout(spawnRandomImage, nextSpawnTime);
+        }
+
+        btnJa.addEventListener('click', () => {
+            audioKaka.pause();
+            audioKaka.currentTime = 0;
+            audioLilPeep.play();
+
+            // Falls vorher auf Nein geklickt wurde, Bilder-Spawner stoppen
+            clearTimeout(imageSpawner);
+
+            container.innerHTML = '<h1 style="margin-bottom: 0;">du bist meine chaya ohne sayonara</h1>';
+
+            const duration = 10 * 1000;
+            const animationEnd = Date.now() + duration;
+            const defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 0 };
+
+            function randomInRange(min, max) {
+              return Math.random() * (max - min) + min;
+            }
+
+            const interval = setInterval(function() {
+              const timeLeft = animationEnd - Date.now();
+              if (timeLeft <= 0) {
+                return clearInterval(interval);
+              }
+              const particleCount = 50 * (timeLeft / duration);
+              confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 } }));
+              confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 } }));
+            }, 250);
+        });
+
+        btnNein.addEventListener('click', () => {
+            audioLilPeep.pause();
+            audioLilPeep.currentTime = 0;
+            audioKaka.play();
+
+            body.classList.add('dark-mode');
+            container.classList.add('hidden');
+            sayonaraText.classList.remove('hidden');
+
+            // Startet den Loop für die zufälligen Bilder
+            spawnRandomImage();
+        });
+    </script>
+
+</body>
+</html>
